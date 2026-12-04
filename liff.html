@@ -1,48 +1,57 @@
+
 <!DOCTYPE html>
 <html>
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>LIFF Test</title>
-    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  </head>
-  <body>
-    <h2>LINE LIFF Test</h2>
-    <pre id="result">Initializing...</pre>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LIFF Login Test</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body>
+  <h2>LINE LIFF Test</h2>
+  <pre id="result">Initializing...</pre>
 
-    <script>
-      async function main() {
-        try {
-          await liff.init({
-            liffId: '2012997766-3a5616kA',
-          });
+  <script>
+    async function main() {
+      const output = document.getElementById("result");
 
-          const result = {
-            isInClient: liff.isInClient(),
-            isLoggedIn: liff.isLoggedIn(),
-            idToken: liff.getIDToken(),
-            profile: null,
-          };
+      try {
+        await liff.init({
+          liffId: "YOUR_LIFF_ID"
+        });
 
-          if (liff.isLoggedIn()) {
-            try {
-              result.profile = await liff.getProfile();
-            } catch (e) {
-              result.profileError = e.message;
-            }
-          }
-
-          document.getElementById('result').textContent = JSON.stringify(
-            result,
-            null,
-            2,
-          );
-        } catch (error) {
-          document.getElementById('result').textContent = error.message;
+        // Nếu không chạy trong LIFF Browser
+        // và chưa đăng nhập thì yêu cầu LINE Login
+        if (!liff.isInClient() && !liff.isLoggedIn()) {
+          output.textContent = "Redirecting to LINE Login...";
+          liff.login();
+          return;
         }
-      }
 
-      main();
-    </script>
-  </body>
+        const result = {
+          currentUrl: location.href,
+          isInClient: liff.isInClient(),
+          isLoggedIn: liff.isLoggedIn(),
+          idToken: liff.getIDToken() ? "EXISTS" : null,
+          profile: null
+        };
+
+        if (liff.isLoggedIn()) {
+          try {
+            result.profile = await liff.getProfile();
+          } catch (e) {
+            result.profileError = e.message;
+          }
+        }
+
+        output.textContent = JSON.stringify(result, null, 2);
+
+      } catch (error) {
+        output.textContent = "ERROR: " + error.message;
+      }
+    }
+
+    main();
+  </script>
+</body>
 </html>
