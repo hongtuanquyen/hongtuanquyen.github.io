@@ -1,57 +1,80 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html>
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LIFF Login Test</title>
-  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-</head>
-<body>
-  <h2>LINE LIFF Test</h2>
-  <pre id="result">Initializing...</pre>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LINE Login + Backend Test</title>
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  </head>
+  <body>
+    <h2>LINE Login Test</h2>
+    <pre id="result">Initializing...</pre>
 
-  <script>
-    async function main() {
-      const output = document.getElementById("result");
+    <script>
+      const LIFF_ID = '2012997766-3a5616kA';
 
-      try {
-        await liff.init({
-          liffId: "2012997766-3a5616kA"
-        });
+      // Thay bằng URL backend của bạn
+      const BACKEND_URL = 'http://10.1.14.249:3000';
 
-        // Nếu không chạy trong LIFF Browser
-        // và chưa đăng nhập thì yêu cầu LINE Login
-        if (!liff.isInClient() && !liff.isLoggedIn()) {
-          output.textContent = "Redirecting to LINE Login...";
-          liff.login();
-          return;
-        }
+      async function main() {
+        const output = document.getElementById('result');
 
-        const result = {
-          currentUrl: location.href,
-          isInClient: liff.isInClient(),
-          isLoggedIn: liff.isLoggedIn(),
-          idToken: liff.getIDToken() ? "EXISTS" : null,
-          profile: null
-        };
+        try {
+          // Bước 1: Initialize LIFF
+          await liff.init({ liffId: LIFF_ID });
 
-        if (liff.isLoggedIn()) {
-          try {
-            result.profile = await liff.getProfile();
-          } catch (e) {
-            result.profileError = e.message;
+          // Bước 2: Login nếu chưa đăng nhập
+          if (!liff.isLoggedIn()) {
+            output.textContent = 'Redirecting to LINE Login...';
+            liff.login({
+              redirectUri: window.location.href,
+            });
+            return;
           }
+
+          // Bước 3: Lấy ID Token
+          const idToken = liff.getIDToken();
+
+          if (!idToken) {
+            throw new Error('ID Token is null. Please check openid scope.');
+          }
+
+          output.textContent = 'Sending ID Token to Backend...';
+
+          // Bước 4: Gửi ID Token lên Backend
+          const response = await fetch(
+            `${BACKEND_URL}/test/line/verify-login`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                idToken: idToken,
+              }),
+            },
+          );
+
+          const data = await response.json();
+
+          // Bước 5: Hiển thị kết quả
+          output.textContent = JSON.stringify(
+            {
+              isInClient: liff.isInClient(),
+              isLoggedIn: liff.isLoggedIn(),
+              hasIdToken: !!idToken,
+              backendStatus: response.status,
+              backendResponse: data,
+            },
+            null,
+            2,
+          );
+        } catch (error) {
+          output.textContent = 'ERROR: ' + error.message;
         }
-
-        output.textContent = JSON.stringify(result, null, 2);
-
-      } catch (error) {
-        output.textContent = "ERROR: " + error.message;
       }
-    }
 
-    main();
-  </script>
-</body>
+      main();
+    </script>
+  </body>
 </html>
