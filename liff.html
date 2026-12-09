@@ -43,7 +43,7 @@
 
           // Bước 4: Gửi ID Token lên Backend
           const response = await fetch(
-            `${BACKEND_URL}/test/line/verify-login`,
+            `${BACKEND_URL}/api/line/v1/auth/verify`,
             {
               method: 'POST',
               headers: {
@@ -51,6 +51,7 @@
               },
               body: JSON.stringify({
                 idToken: idToken,
+                app_id: 1,
               }),
             },
           );
