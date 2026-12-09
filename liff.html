@@ -26,9 +26,7 @@
           // Bước 2: Login nếu chưa đăng nhập
           if (!liff.isLoggedIn()) {
             output.textContent = 'Redirecting to LINE Login...';
-            liff.login({
-              redirectUri: window.location.href,
-            });
+            liff.login();
             return;
           }
 
