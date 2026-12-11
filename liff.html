@@ -14,7 +14,7 @@
       const LIFF_ID = '2013128450-Q8FmsSly';
 
       // Thay bằng URL backend của bạn
-      const BACKEND_URL = 'http://10.1.14.249:50082';
+      const BACKEND_URL = 'http://10.1.14.249:3000';
 
       async function main() {
         const output = document.getElementById('result');
@@ -43,7 +43,7 @@
 
           // Bước 4: Gửi ID Token lên Backend
           const response = await fetch(
-            `${BACKEND_URL}/api/line/v1/auth/verify`,
+            `${BACKEND_URL}/test/line/verify-login`,
             {
               method: 'POST',
               headers: {
