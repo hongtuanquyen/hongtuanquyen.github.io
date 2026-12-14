@@ -27,7 +27,7 @@
           if (!liff.isLoggedIn()) {
             output.textContent = 'Redirecting to LINE Login...';
             liff.login({
-              redirectUri: window.location.href,
+              redirectUri: 'http://hongtuanquyen.github.io/liff.html',
             });
             return;
           }
