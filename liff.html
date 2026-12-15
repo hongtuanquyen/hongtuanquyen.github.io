@@ -39,9 +39,16 @@
             throw new Error('ID Token is null. Please check openid scope.');
           }
 
-          output.textContent = 'Sending ID Token to Backend...';
+          // Bước 3b: Lấy LINE Access Token (server dùng để kiểm tra bạn bè OA)
+          const lineAccessToken = liff.getAccessToken();
 
-          // Bước 4: Gửi ID Token lên Backend
+          if (!lineAccessToken) {
+            throw new Error('Access Token is null. Please re-login.');
+          }
+
+          output.textContent = 'Sending ID Token + Access Token to Backend...';
+
+          // Bước 4: Gửi ID Token + Access Token lên Backend
           const response = await fetch(
             `${BACKEND_URL}/api/line/v1/auth/verify`,
             {
@@ -51,6 +58,7 @@
               },
               body: JSON.stringify({
                 id_token: idToken,
+                line_access_token: lineAccessToken,
                 channel_id: 2013128450,
               }),
             },
@@ -64,6 +72,7 @@
               isInClient: liff.isInClient(),
               isLoggedIn: liff.isLoggedIn(),
               hasIdToken: !!idToken,
+              hasAccessToken: !!lineAccessToken,
               backendStatus: response.status,
               backendResponse: data,
             },
