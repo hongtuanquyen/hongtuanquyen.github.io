@@ -14,7 +14,8 @@
       const LIFF_ID = '1660733015-4MQ22JOW';
 
       // Thay bằng URL backend của bạn
-      const BACKEND_URL = 'http://10.1.12.120:2002';
+      const BACKEND_URL =
+        'https://certificates-federal-voip-broker.trycloudflare.com/api/';
 
       async function main() {
         const output = document.getElementById('result');
@@ -27,7 +28,8 @@
           if (!liff.isLoggedIn()) {
             output.textContent = 'Redirecting to LINE Login...';
             liff.login({
-              redirectUri: 'https://hongtuanquyen.github.io/liff.html',
+              redirectUri:
+                'https://certificates-federal-voip-broker.trycloudflare.com/',
             });
             return;
           }
