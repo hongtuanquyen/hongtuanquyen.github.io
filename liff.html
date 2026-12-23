@@ -5,184 +5,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>LINE Login + Backend Test</title>
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-    <style>
-      body {
-        font-family: sans-serif;
-        padding: 12px;
-      }
-      .token-box {
-        margin-bottom: 16px;
-      }
-      .token-box label {
-        font-weight: bold;
-        display: block;
-        margin-bottom: 4px;
-      }
-      .token-box textarea {
-        width: 100%;
-        height: 110px;
-        font-family: monospace;
-        font-size: 12px;
-        word-break: break-all;
-        box-sizing: border-box;
-      }
-      .token-box button {
-        margin-top: 4px;
-        padding: 6px 12px;
-      }
-      pre {
-        white-space: pre-wrap;
-        word-break: break-all;
-        background: #f4f4f4;
-        padding: 8px;
-      }
-    </style>
   </head>
   <body>
     <h2>LINE Login Test</h2>
-
-    <div class="token-box">
-      <label for="idToken">ID Token</label>
-      <textarea id="idToken" readonly placeholder="(chưa có)"></textarea>
-      <button onclick="copyToken('idToken', this)">Copy ID Token</button>
-    </div>
-
-    <div class="token-box">
-      <label for="accessToken">LINE Access Token</label>
-      <textarea id="accessToken" readonly placeholder="(chưa có)"></textarea>
-      <button onclick="copyToken('accessToken', this)">
-        Copy Access Token
-      </button>
-    </div>
-
-    <div class="token-box">
-      <label>Decoded ID Token (payload)</label>
-      <pre id="decoded">(chưa có)</pre>
-    </div>
-
-    <h3>Kết quả</h3>
-    <button id="loginBtn" style="display: none; padding: 8px 16px">
-      Login LINE
-    </button>
-    <button id="logoutBtn" style="display: none; padding: 8px 16px">
-      Logout
-    </button>
     <pre id="result">Initializing...</pre>
 
-    <h3>
-      Debug log (giữ lại qua các lần chuyển trang)
-      <button onclick="clearLog()">Xóa log</button>
-    </h3>
-    <pre id="log"></pre>
-
     <script>
-      const LIFF_ID = '1660733015-4MQ22JOW';
+      const LIFF_ID = '2013128450-Q8FmsSly';
 
       // Thay bằng URL backend của bạn
-      const BACKEND_URL =
-        'https://certificates-federal-voip-broker.trycloudflare.com/api/';
-
-      // ===== Log lưu vào localStorage để không mất khi redirect =====
-      const LOG_KEY = 'liff_debug_log';
-
-      function log(...args) {
-        const line =
-          new Date().toLocaleTimeString() +
-          '  ' +
-          args
-            .map((a) => (typeof a === 'string' ? a : JSON.stringify(a)))
-            .join(' ');
-        console.log(line);
-        const all = (localStorage.getItem(LOG_KEY) || '') + line + '\n';
-        localStorage.setItem(LOG_KEY, all);
-        document.getElementById('log').textContent = all;
-      }
-
-      function clearLog() {
-        localStorage.removeItem(LOG_KEY);
-        localStorage.removeItem('liff_id_token');
-        localStorage.removeItem('liff_access_token');
-        document.getElementById('log').textContent = '';
-      }
-
-      // Hiện lại log cũ + token cũ (nếu có) ngay khi trang load
-      document.getElementById('log').textContent =
-        localStorage.getItem(LOG_KEY) || '';
-      document.getElementById('idToken').value =
-        localStorage.getItem('liff_id_token') || '';
-      document.getElementById('accessToken').value =
-        localStorage.getItem('liff_access_token') || '';
-
-      async function copyToken(id, btn) {
-        const el = document.getElementById(id);
-        const oldText = btn.textContent;
-        try {
-          await navigator.clipboard.writeText(el.value);
-        } catch (e) {
-          // Fallback cho webview không hỗ trợ clipboard API
-          el.select();
-          document.execCommand('copy');
-        }
-        btn.textContent = 'Đã copy!';
-        setTimeout(() => (btn.textContent = oldText), 1500);
-      }
+      const BACKEND_URL = 'http://10.1.12.120:2002';
 
       async function main() {
         const output = document.getElementById('result');
 
         try {
-          log('Page load:', location.href);
-
           // Bước 1: Initialize LIFF
           await liff.init({ liffId: LIFF_ID });
-          log('liff.init OK.', {
-            isInClient: liff.isInClient(),
-            isLoggedIn: liff.isLoggedIn(),
-            os: liff.getOS(),
-          });
 
-          // Bước 2: Chưa đăng nhập -> hiện nút Login (không tự redirect)
+          // Bước 2: Login nếu chưa đăng nhập
           if (!liff.isLoggedIn()) {
-            output.textContent = 'Chưa đăng nhập. Bấm "Login LINE".';
-            const btn = document.getElementById('loginBtn');
-            btn.style.display = 'inline-block';
-            btn.onclick = () => {
-              // Quay về đúng trang này sau khi login (bỏ query cũ)
-              const redirectUri = location.origin + location.pathname;
-              log('Gọi liff.login, redirectUri =', redirectUri);
-              liff.login({ redirectUri });
-            };
+            output.textContent = 'Redirecting to LINE Login...';
+            liff.login({
+              redirectUri: 'https://hongtuanquyen.github.io/liff.html',
+            });
             return;
           }
 
-          const logoutBtn = document.getElementById('logoutBtn');
-          logoutBtn.style.display = 'inline-block';
-          logoutBtn.onclick = () => {
-            log('Logout');
-            liff.logout();
-            location.href = location.origin + location.pathname;
-          };
-
           // Bước 3: Lấy ID Token
           const idToken = liff.getIDToken();
-          // Bước 3b: Lấy LINE Access Token (server dùng để kiểm tra bạn bè OA)
-          const lineAccessToken = liff.getAccessToken();
-
-          // Hiển thị token ngay, trước khi gọi backend (backend lỗi vẫn thấy token)
-          document.getElementById('idToken').value = idToken || '';
-          document.getElementById('accessToken').value = lineAccessToken || '';
-          localStorage.setItem('liff_id_token', idToken || '');
-          localStorage.setItem('liff_access_token', lineAccessToken || '');
-          document.getElementById('decoded').textContent = JSON.stringify(
-            liff.getDecodedIDToken(),
-            null,
-            2,
-          );
-          log('Có ID Token:', !!idToken, '| Có Access Token:', !!lineAccessToken);
 
           if (!idToken) {
             throw new Error('ID Token is null. Please check openid scope.');
           }
+
+          // Bước 3b: Lấy LINE Access Token (server dùng để kiểm tra bạn bè OA)
+          const lineAccessToken = liff.getAccessToken();
 
           if (!lineAccessToken) {
             throw new Error('Access Token is null. Please re-login.');
@@ -201,19 +59,12 @@
               body: JSON.stringify({
                 id_token: idToken,
                 line_access_token: lineAccessToken,
-                channel_id: 1660733015,
+                channel_id: 2013128450,
               }),
             },
           );
 
-          const text = await response.text();
-          let data;
-          try {
-            data = JSON.parse(text);
-          } catch (e) {
-            data = text; // backend trả HTML/text (vd 404) thì vẫn hiện ra
-          }
-          log('Backend status:', response.status);
+          const data = await response.json();
 
           // Bước 5: Hiển thị kết quả
           output.textContent = JSON.stringify(
@@ -230,7 +81,6 @@
           );
         } catch (error) {
           output.textContent = 'ERROR: ' + error.message;
-          log('ERROR:', error.message);
         }
       }
 
